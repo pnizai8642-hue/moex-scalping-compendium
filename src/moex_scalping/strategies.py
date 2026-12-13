@@ -750,3 +750,172 @@ class FwLevelConsolidationImpulse(Strategy):
             allow_short=bool(self.params["allow_short"]),
         )
 
+
+# ---------------------------------------------------------------------------
+# 6. Band cross + consolidation + impulse
+# ---------------------------------------------------------------------------
+
+
+@register
+class FwBandCrossConsolidationImpulse(Strategy):
+    """Cross a band, consolidate on it, then trade the impulse out of the box."""
+
+    name = "scalp_band_cross_consolidation_impulse"
+    family = "scalping"
+    tags = ("scalping", "intraday", "reversal", "bollinger", "consolidation", "cross")
+    reference = (
+        "Combines the band-cross location of S-07/S-09 with the consolidation "
+        "trigger of S-12; Bollinger (2001) for the bands."
+    )
+    rationale = (
+        "A band cross alone is a one-bar statistical event; it becomes a "
+        "tradeable location only when price stops moving there. A tight "
+        "consolidation on the band shows that the forced flow has been "
+        "absorbed and that both sides have built positions. The impulse out "
+        "of that box is the first evidence of which side won. The rule is "
+        "deliberately slower than a band fade: it waits for the pause and "
+        "then trades the resolution, so the invalidation is the box edge "
+        "rather than the original band."
+    )
+    defaults: ClassVar[dict[str, Any]] = {
+        "bb_window": 20,
+        "bb_k": 2.0,
+        "cross_mode": "close",
+        "cross_lookback": 6,
+        "bw_lookback": 120,
+        "squeeze_pct": 0.20,
+        "squeeze_bars": 3,
+        "trigger_window": 5,
+        "squeeze_filter": "off",
+        "consol_bars": 6,
+        "consol_atr": 1.6,
+        "touch_atr": 0.7,
+        "buffer_atr": 0.05,
+        "atr_window": 14,
+        "direction_mode": "reversal",
+        "trend_window": 200,
+        "stop_atr": 0.75,
+        "target_r": 2.0,
+        "max_bars": 24,
+        "cooldown": 8,
+        "flat_at": "18:40",
+        "session_open": "09:10",
+        "size": 1.0,
+        "allow_short": True,
+    }
+    param_space: ClassVar[dict[str, list[Any]]] = {
+        "direction_mode": ["reversal", "continuation", "impulse"],
+        "squeeze_filter": ["off", "require", "veto"],
+        "cross_mode": ["close", "touch"],
+        "consol_atr": [1.2, 1.6, 2.0],
+        "target_r": [1.5, 2.0, 2.5],
+    }
+
+    def validate(self) -> None:
+        if self.params["cross_mode"] not in {"close", "touch"}:
+            raise ConfigError("cross_mode must be 'close' or 'touch'")
+        if self.params["direction_mode"] not in {"reversal", "continuation", "impulse"}:
+            raise ConfigError("direction_mode must be reversal, continuation or impulse")
+        if self.params["squeeze_filter"] not in {"off", "require", "veto"}:
+            raise ConfigError("squeeze_filter must be off, require or veto")
+        if int(self.params["cross_lookback"]) < 1:
+            raise ConfigError("cross_lookback must be at least 1")
+        if int(self.params["consol_bars"]) < 3:
+            raise ConfigError("consol_bars must be at least 3")
+        if float(self.params["consol_atr"]) <= 0:
+            raise ConfigError("consol_atr must be positive")
+        if float(self.params["touch_atr"]) < 0:
+            raise ConfigError("touch_atr cannot be negative")
+
+    def target_position(self, bars: pd.DataFrame) -> pd.Series:
+        close = bars["close"]
+        atr_value = atr(bars, int(self.params["atr_window"]))
+        _middle, upper, lower = bollinger(
+            close, int(self.params["bb_window"]), float(self.params["bb_k"])
+        )
+
+        if self.params["cross_mode"] == "close":
+            cross_lower = close < lower
+            cross_upper = close > upper
+        else:
+            cross_lower = bars["low"] <= lower
+            cross_upper = bars["high"] >= upper
+        lookback = int(self.params["cross_lookback"])
+        width = int(self.params["consol_bars"])
+        # The cross must precede the consolidation box: shift by `width` so
+        # the wide crossing bar is not part of the compression measurement.
+        cross_lower_recent = cross_lower.shift(width).rolling(lookback, min_periods=1).max() > 0
+        cross_upper_recent = cross_upper.shift(width).rolling(lookback, min_periods=1).max() > 0
+
+        consol_high = bars["high"].rolling(width, min_periods=width).max().shift(1)
+        consol_low = bars["low"].rolling(width, min_periods=width).min().shift(1)
+        setup_atr = atr_value.shift(1)
+        compressed = (consol_high - consol_low) <= float(self.params["consol_atr"]) * setup_atr
+
+        touch = float(self.params["touch_atr"]) * setup_atr
+        band_overlap_lower = (consol_low <= lower + touch) & (consol_high >= lower - touch)
+        band_overlap_upper = (consol_high >= upper - touch) & (consol_low <= upper + touch)
+
+        bw_pct = bandwidth_percentile(
+            close,
+            int(self.params["bb_window"]),
+            float(self.params["bb_k"]),
+            int(self.params["bw_lookback"]),
+        )
+        squeeze = bw_pct <= float(self.params["squeeze_pct"])
+        sustained = (
+            squeeze.rolling(int(self.params["squeeze_bars"]), min_periods=int(self.params["squeeze_bars"]))
+            .sum()
+            .eq(int(self.params["squeeze_bars"]))
+        )
+        squeeze_recent = (
+            sustained.rolling(int(self.params["trigger_window"]), min_periods=1).max() > 0
+        )
+        if self.params["squeeze_filter"] == "require":
+            cross_lower_recent = cross_lower_recent & squeeze_recent
+            cross_upper_recent = cross_upper_recent & squeeze_recent
+        elif self.params["squeeze_filter"] == "veto":
+            cross_lower_recent = cross_lower_recent & ~squeeze_recent
+            cross_upper_recent = cross_upper_recent & ~squeeze_recent
+
+        buffer = float(self.params["buffer_atr"]) * atr_value
+        impulse_long = close > consol_high + buffer
+        impulse_short = close < consol_low - buffer
+        trend_up, trend_down = trend_filter(close, int(self.params["trend_window"]))
+
+        at_lower = cross_lower_recent & band_overlap_lower
+        at_upper = cross_upper_recent & band_overlap_upper
+        mode = self.params["direction_mode"]
+        if mode == "reversal":
+            long_location, short_location = at_lower, at_upper
+        elif mode == "continuation":
+            long_location, short_location = at_upper, at_lower
+        else:  # impulse: either side of the band, direction supplied by the break
+            long_location = at_lower | at_upper
+            short_location = at_lower | at_upper
+
+        long_entry = compressed & long_location & impulse_long & trend_up
+        short_entry = compressed & short_location & impulse_short & trend_down
+
+        long_stop = consol_low - float(self.params["stop_atr"]) * atr_value
+        short_stop = consol_high + float(self.params["stop_atr"]) * atr_value
+        long_target = _risk_targets(close, long_stop, float(self.params["target_r"]))
+        short_target = _risk_targets(close, short_stop, float(self.params["target_r"]))
+
+        return _trade_state_machine(
+            bars,
+            long_entry=long_entry,
+            short_entry=short_entry,
+            long_stop=long_stop,
+            long_target=long_target,
+            short_stop=short_stop,
+            short_target=short_target,
+            max_bars=int(self.params["max_bars"]),
+            cooldown=int(self.params["cooldown"]),
+            tradeable=session_mask(
+                bars, str(self.params["flat_at"]), str(self.params["session_open"])
+            ),
+            size=float(self.params["size"]),
+            allow_short=bool(self.params["allow_short"]),
+        )
+

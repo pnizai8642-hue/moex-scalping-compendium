@@ -1,0 +1,35 @@
+name: band_cross_consolidation_T_5m
+ticker: T
+timeframe: 5m
+start: 2025-01-01
+end: 2026-12-11
+strategy: scalp_band_cross_consolidation_impulse
+params:
+  bb_window: 20
+  bb_k: 2.0
+  cross_mode: close
+  cross_lookback: 6
+  squeeze_filter: "off"
+  consol_bars: 6
+  consol_atr: 1.6
+  touch_atr: 0.7
+  buffer_atr: 0.05
+  atr_window: 14
+  direction_mode: reversal
+  trend_window: 200
+  stop_atr: 0.75
+  target_r: 2.0
+  max_bars: 24
+  cooldown: 8
+  flat_at: "18:40"
+  session_open: "09:10"
+  size: 30.0
+  allow_short: true
+backtest:
+  initial_cash: 100000
+  costs: base
+  oos_from: 2026-06-01
+  multiplier: 1.0
+  tick_size: 0.01
+  fractional: true
+  allow_short: true

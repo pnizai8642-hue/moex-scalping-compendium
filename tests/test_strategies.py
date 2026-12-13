@@ -15,6 +15,7 @@ NAMES = (
     "scalp_bb_reversal",
     "scalp_liquidation_sweep",
     "scalp_level_consolidation_impulse",
+    "scalp_band_cross_consolidation_impulse",
 )
 
 
@@ -87,6 +88,24 @@ def test_bollinger_reversal_waits_for_the_reclaim() -> None:
     assert positions.iloc[180] == 0.0
     assert positions.iloc[181] == 0.0
     assert positions.iloc[182] == 1.0
+
+
+def test_band_cross_consolidation_trades_the_impulse_out_of_the_box() -> None:
+    close = np.r_[np.full(100, 100.0), 98.5, 98.4, 98.5, 98.6, 98.5, 100.0]
+    bars = _frame(close, half_range=0.2)
+    positions = base.build(
+        "scalp_band_cross_consolidation_impulse",
+        flat_at="",
+        trend_window=0,
+        squeeze_filter="off",
+        cross_mode="close",
+        consol_bars=4,
+        cross_lookback=2,
+        consol_atr=3.0,
+        touch_atr=2.0,
+        buffer_atr=0.0,
+    ).positions(bars)
+    assert positions.iloc[-1] == 1.0
 
 
 def test_liquidation_sweep_shorts_a_failed_break_above_the_swing() -> None:
