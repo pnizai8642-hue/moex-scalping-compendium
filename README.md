@@ -41,7 +41,7 @@ MOEX по обороту/ATR/тику, профиль торгового дня 
 ```powershell
 git clone https://github.com/pnizai8642-hue/moex-scalping-compendium.git
 cd moex-scalping-compendium
-uv sync
+uv sync --extra dev
 ```
 
 Скачать бесплатные 5m-свечи MOEX ISS:
