@@ -1,0 +1,35 @@
+﻿name: level_consolidation_T_5m
+ticker: T
+timeframe: 5m
+start: 2025-01-01
+end: 2026-12-11
+strategy: scalp_level_consolidation_impulse
+params:
+  bb_window: 20
+  bb_k: 2.0
+  swing_window: 60
+  consol_bars: 8
+  consol_atr: 1.2
+  touch_atr: 0.45
+  buffer_atr: 0.05
+  atr_window: 14
+  stop_atr: 0.75
+  target_r: 2.0
+  max_bars: 24
+  cooldown: 8
+  trend_window: 50
+  flat_at: "18:40"
+  session_open: "09:10"
+  size: 30.0
+  allow_short: true
+backtest:
+  initial_cash: 100000
+  costs: base
+  oos_from: 2026-06-01
+  multiplier: 1.0
+  tick_size: 0.01
+  fractional: true
+  allow_short: true
+
+
+

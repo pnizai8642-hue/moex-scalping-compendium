@@ -1,0 +1,21 @@
+# data
+data/
+*.parquet
+!tests/fixtures/*.parquet
+
+# results: keep the summary, not the raw curves
+results/*_equity.csv
+results/*_trades.csv
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# local
+.env
+.env.*

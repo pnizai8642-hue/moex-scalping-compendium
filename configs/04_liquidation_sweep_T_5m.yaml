@@ -1,0 +1,33 @@
+﻿name: liquidation_sweep_T_5m
+ticker: T
+timeframe: 5m
+start: 2025-01-01
+end: 2026-12-11
+strategy: scalp_liquidation_sweep
+params:
+  swing_window: 30
+  atr_window: 14
+  min_penetration_atr: 0.05
+  max_penetration_atr: 0.6
+  vol_window: 20
+  vol_mult: 1.0
+  stop_atr: 0.5
+  target_r: 2.0
+  max_bars: 24
+  cooldown: 12
+  trend_window: 200
+  flat_at: "18:40"
+  session_open: "09:10"
+  size: 30.0
+  allow_short: true
+backtest:
+  initial_cash: 100000
+  costs: base
+  oos_from: 2026-06-01
+  multiplier: 1.0
+  tick_size: 0.01
+  fractional: true
+  allow_short: true
+
+
+
