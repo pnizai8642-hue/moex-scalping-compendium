@@ -34,6 +34,10 @@ MOEX по обороту/ATR/тику, профиль торгового дня 
 [`docs/COMPENDIUM.md`](docs/COMPENDIUM.md). Точные формулы, параметры и
 режимы отказа — в [`docs/STRATEGIES.md`](docs/STRATEGIES.md).
 
+Карта уровней по пяти высоковолатильным активам (SMLT, VKCO, OZON, GAZP,
+PLZL) на 1h — в [`docs/CHART_PLAYBOOK.md`](docs/CHART_PLAYBOOK.md) и
+[`docs/chart_playbook.html`](docs/chart_playbook.html).
+
 ## Быстрый старт
 
 Нужен Python 3.11+ и [uv](https://docs.astral.sh/uv/).
@@ -120,7 +124,8 @@ src/moex_scalping/
   runner.py       издержки, бэктест, in-sample / out-of-sample
 configs/          по одному YAML на правило (T, 5m)
 scripts/          fetch / run / весь сборник
-docs/             сборник, правила, данные, методика
+docs/             сборник, правила, данные, методика, chart playbook
+docs/charts/      аннотированные 1h-графики и levels.json
 tests/            причинность, сессия, крафтовые сетапы
 results/          SUMMARY.md и метрики прогонов
 ```

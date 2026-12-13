@@ -14,7 +14,7 @@ from moex_scalping.data import fetch_to_cache
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ticker", required=True)
-    parser.add_argument("--timeframe", default="5m", choices=["5m", "15m", "30m"])
+    parser.add_argument("--timeframe", default="5m", choices=["5m", "15m", "30m", "1h", "1d"])
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True)
     args = parser.parse_args()

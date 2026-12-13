@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOEX chart playbook — 5 активов на 1h</title>
+<style>
+  :root {
+    --bg: #0e1117;
+    --panel: #161b22;
+    --panel2: #1c2330;
+    --text: #e6edf3;
+    --muted: #9aa4b2;
+    --line: #30363d;
+    --green: #3fb950;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --amber: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; margin: 34px 0 10px; }
+  h3 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); max-width: 900px; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; border: 1px solid var(--line); color: var(--muted);
+    margin-right: 6px;
+  }
+  .pill.short { color: var(--red); border-color: #5a2a2a; }
+  .pill.long { color: var(--green); border-color: #245a32; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--muted); font-weight: 600; background: var(--panel2); }
+  tr:last-child td { border-bottom: none; }
+  .neg { color: var(--red); }
+  .pos { color: var(--green); }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 18px 16px; margin: 18px 0 26px;
+  }
+  .card img {
+    width: 100%; height: auto; display: block; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; margin: 12px 0 16px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .kv { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .kv b { color: var(--muted); font-weight: 600; display: inline-block; min-width: 118px; }
+  ul { margin: 8px 0 8px 20px; padding: 0; }
+  li { margin: 4px 0; }
+  code { background: #222b38; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  .warn { border-left: 3px solid var(--amber); padding-left: 12px; color: #e3c27a; }
+  .foot { color: var(--muted); font-size: 13px; margin-top: 34px; border-top: 1px solid var(--line); padding-top: 16px; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>MOEX chart playbook: пять активов на 1h</h1>
+<p class="lead">
+  Карта уровней, а не список сигналов. Данные MOEX ISS: 1h-свечи основной сессии
+  09:00–19:00 МСК, последний бар 13.12.2026 17:00 МСК. Bollinger(20, 2),
+  BandWidth-percentile(120), дневной ATR(14), EMA(50/200) на 1h.
+  TradingView может показывать небольшие отличия из-за своего фида.
+</p>
+<p>
+  <span class="pill">SMLT</span>
+  <span class="pill">VKCO</span>
+  <span class="pill">OZON</span>
+  <span class="pill">GAZP</span>
+  <span class="pill">PLZL</span>
+  <span class="pill">сжатие 1h</span>
+</p>
+
+<h2>Сводная таблица</h2>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Тикер</th><th>Цена</th><th>Дневной тренд</th><th>BW pct</th>
+      <th>Сценарий</th><th>Триггер</th><th>Стоп</th>
+      <th>T1 (1.5R)</th><th>T2 (2R)</th><th>Риск</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>SMLT</td><td>222.0</td><td class="neg">вниз</td><td>0.03</td><td>squeeze short</td><td class="neg">&lt; 220.04</td><td>224.65</td><td>213.12</td><td>210.82</td><td>2.10%</td></tr>
+    <tr><td>VKCO</td><td>221.5</td><td class="pos">вверх</td><td>0.16</td><td>squeeze long</td><td class="pos">&gt; 222.27</td><td>219.79</td><td>225.98</td><td>227.22</td><td>1.11%</td></tr>
+    <tr><td>OZON</td><td>3281.5</td><td class="neg">вниз</td><td>0.01</td><td>squeeze short</td><td class="neg">&lt; 3259.59</td><td>3285.19</td><td>3221.17</td><td>3208.37</td><td>0.79%</td></tr>
+    <tr><td>GAZP</td><td>93.64</td><td class="neg">вниз</td><td>0.05</td><td>squeeze / sweep</td><td class="neg">&lt; 92.85</td><td>93.61</td><td>91.72</td><td>91.34</td><td>0.81%</td></tr>
+    <tr><td>PLZL</td><td>884.6</td><td class="neg">вниз</td><td>0.03</td><td>squeeze short</td><td class="neg">&lt; 882.06</td><td>891.56</td><td>867.82</td><td>863.08</td><td>1.08%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="lead">
+  BW pct — перцентиль ширины полос: 0.01 = нижний 1% истории, 0.16 =
+  умеренное сжатие. Для <code>bb_squeeze_breakout</code> порог 0.2, поэтому
+  все пять сейчас формально в squeeze; GAZP дополнительно имеет ловушку на
+  20-барном минимуме.
+</p>
+
+<h2>Как читать уровни</h2>
+<div class="grid">
+  <div class="kv"><b>Триггер</b> закрытие 1h за полосой: ниже нижней для шорта, выше верхней для лонга, объём ≥ 1.2× среднего за 20 баров.</div>
+  <div class="kv"><b>Стоп</b> середина полосы или 0.3 дневного ATR — что шире. Это защита от шума, а не «идеальная точка».</div>
+  <div class="kv"><b>T1 / T2</b> 1.5R и 2R от входа. Если 20-барный экстремум ближе, фиксируйте часть там.</div>
+  <div class="kv"><b>Отмена</b> закрытие за противоположной полосой без объёма — сценарий сломан, не входить.</div>
+</div>
+
+<h2>SMLT — ГК «Самолет»</h2>
+<div class="card">
+  <h3><span class="pill short">short</span> сильное сжатие, дневной тренд вниз</h3>
+  <img src="charts/SMLT_1h.png" alt="SMLT 1h chart">
+  <ul>
+    <li>Цена 222.0; EMA50 227.85, EMA200 256.99 — дневной тренд вниз.</li>
+    <li>1h-полосы: 220.04 / 221.35 / 222.65. BW pct 0.03.</li>
+    <li>ATR дня 6.92%: стоп 4.61 ₽, иначе шум выбьет до движения.</li>
+    <li><b>Шорт:</b> закрытие 1h ниже <b>220.04</b>. Стоп <b>224.65</b>, T1 <b>213.12</b>, T2 <b>210.82</b>.</li>
+    <li><b>Не лонг:</b> цена ниже обеих EMA; лонг только при возврате выше 222.65 с объёмом.</li>
+  </ul>
+</div>
+
+<h2>VKCO — VK</h2>
+<div class="card">
+  <h3><span class="pill long">long</span> сжатие у верхней полосы, дневной тренд вверх</h3>
+  <img src="charts/VKCO_1h.png" alt="VKCO 1h chart">
+  <ul>
+    <li>Цена 221.5; EMA50 218.84 &gt; EMA200 217.15 — тренд вверх.</li>
+    <li>1h-полосы: 217.76 / 220.01 / 222.27. BW pct 0.16.</li>
+    <li><b>Лонг:</b> закрытие 1h выше <b>222.27</b>. Стоп <b>219.79</b>, T1 <b>225.98</b>, T2 <b>227.22</b>.</li>
+    <li>20-барный максимум 222.5 — триггер почти на нём; T1 сразу за уровнем.</li>
+    <li><b>Отмена:</b> закрытие ниже 217.76 — сценарий лонга сломан.</li>
+  </ul>
+</div>
+
+<h2>OZON</h2>
+<div class="card">
+  <h3><span class="pill short">short</span> экстремальное сжатие, тренд вниз</h3>
+  <img src="charts/OZON_1h.png" alt="OZON 1h chart">
+  <ul>
+    <li>Цена 3281.5; EMA50 3283.14, EMA200 3383.07 — тренд вниз.</li>
+    <li>1h-полосы: 3259.59 / 3273.58 / 3287.57. BW pct 0.01.</li>
+    <li><b>Шорт:</b> закрытие 1h ниже <b>3259.59</b>. Стоп <b>3285.19</b>, T1 <b>3221.17</b>, T2 <b>3208.37</b>.</li>
+    <li>20-барный минимум 3253.0 — чуть ниже триггера; T1 — почти дневная поддержка 3205.5.</li>
+    <li><b>Отмена:</b> закрытие выше 3287.57 — возврат в диапазон.</li>
+  </ul>
+</div>
+
+<h2>GAZP</h2>
+<div class="card">
+  <h3><span class="pill short">short / sweep</span> сжатие 92.85–94.03, тренд вниз</h3>
+  <img src="charts/GAZP_1h.png" alt="GAZP 1h chart">
+  <ul>
+    <li>Цена 93.64; EMA50 94.37, EMA200 98.94 — тренд вниз.</li>
+    <li>1h-полосы: 92.85 / 93.44 / 94.03. BW pct 0.05 — сжатие.</li>
+    <li><b>Шорт:</b> закрытие 1h ниже <b>92.85</b>. Стоп <b>93.61</b>, T1 <b>91.72</b>, T2 <b>91.34</b>.</li>
+    <li><b>Ловушка:</b> 20-барный минимум 92.45. Пробой 92.85 — ещё не съём стопов; кластер ниже 92.45. Если бар прокалывает 92.45 и закрывается выше 92.45 — это <code>liquidation_sweep</code> <b>лонг</b>: вход 92.5–92.7, стоп ниже 91.70, цель 94.0–94.6.</li>
+    <li><b>Правило:</b> закрытие ниже 92.85 и удержание — шорт; прокол 92.45 и возврат — лонг. Не входить в обе стороны одновременно.</li>
+  </ul>
+</div>
+
+<h2>PLZL — Полюс</h2>
+<div class="card">
+  <h3><span class="pill short">short</span> сжатие, тренд вниз, поддержка 868</h3>
+  <img src="charts/PLZL_1h.png" alt="PLZL 1h chart">
+  <ul>
+    <li>Цена 884.6; EMA50 901.02, EMA200 962.01 — тренд вниз.</li>
+    <li>1h-полосы: 882.06 / 884.94 / 887.82. BW pct 0.03.</li>
+    <li><b>Шорт:</b> закрытие 1h ниже <b>882.06</b>. Стоп <b>891.56</b>, T1 <b>867.82</b>, T2 <b>863.08</b>.</li>
+    <li>20-дневный минимум 868.0: на нём фиксируйте часть или переводите стоп в безубыток.</li>
+    <li><b>Альтернатива:</b> прокол 875.6 и возврат выше 882.1 — <code>liquidation_sweep</code> лонг, стоп ниже 868, цель 887.8–891.9.</li>
+  </ul>
+</div>
+
+<h2>Размер позиции</h2>
+<p>Формула из сборника: <code>Размер (шт) = (Депозит × Риск) / (Стоп в ₽ на 1 шт)</code>.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Тикер</th><th>Стоп, ₽/шт</th><th>Размер при 0.25% от 300k</th><th>Позиция, ₽</th><th>Доля депозита</th></tr></thead>
+  <tbody>
+    <tr><td>SMLT</td><td>4.61</td><td>162</td><td>35 964</td><td>12.0%</td></tr>
+    <tr><td>VKCO</td><td>2.48</td><td>302</td><td>66 893</td><td>22.3%</td></tr>
+    <tr><td>OZON</td><td>25.61</td><td>29</td><td>95 164</td><td>31.7%</td></tr>
+    <tr><td>GAZP</td><td>0.75</td><td>994</td><td>93 078</td><td>31.0%</td></tr>
+    <tr><td>PLZL</td><td>9.49</td><td>79</td><td>69 883</td><td>23.3%</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="warn">
+  Если доля депозита выше 20%, уменьшите размер. OZON и GAZP с ~31% — пример:
+  либо риск 0.15%, либо меньше акций, либо пропуск сетапа.
+</p>
+
+<h2>Чек-лист перед входом</h2>
+<ol>
+  <li>Закрытие 1h за полосой, а не просто прокол.</li>
+  <li>Объём бара ≥ 1.2× среднего за 20 баров.</li>
+  <li>Направление совпадает с дневным трендом (кроме GAZP-съёма).</li>
+  <li>Нет новости/отчёта в ближайшие 30 минут.</li>
+  <li>Спред не раздут: для SMLT/OZON — не более 1–2 тиков от обычного.</li>
+  <li>Стоп и цель посчитаны до входа; R:R ≥ 1.5.</li>
+  <li>После стопа — пауза 10 минут; после 3 стопов — конец дня.</li>
+</ol>
+
+<p class="foot">
+  Уровни построены по 1h-барам основной сессии; последний бар — воскресная
+  сессия, в понедельник уровни могут сдвинуться. Bollinger на 1h — не то же
+  самое, что 5m-сигнал из кода. Это discretionary-карта, а не бэктест и не
+  торговая рекомендация. Исходные уровни: <code>docs/charts/levels.json</code>;
+  скрипт: <code>scripts/chart_playbook.py</code>.
+</p>
+
+</div>
+</body>
+</html>

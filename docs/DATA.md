@@ -17,7 +17,7 @@ python scripts/fetch_data.py --ticker T --timeframe 5m `
 
 1. скачивает 1m-свечи с `https://iss.moex.com/iss/.../candles.json`;
 2. приводит время к UTC (ISS отдаёт московское время без смещения);
-3. собирает 5m/15m/30m локально;
+3. собирает 5m/15m/30m локально; 1h и 1d берёт нативно у ISS;
 4. кладёт parquet в `data/cache/iss/tqbr/<TICKER>/<TF>.parquet`.
 
 Ключ для ISS **не нужен**. Это важно: публичный ISS отдаёт историю без

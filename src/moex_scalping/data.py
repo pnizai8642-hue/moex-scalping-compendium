@@ -129,6 +129,10 @@ def fetch_1m(
         time.sleep(0.05)
     if not rows:
         raise RuntimeError(f"ISS returned no 1m candles for {ticker} {start}..{end}")
+    return _normalise(rows, columns)
+
+
+def _normalise(rows: list[list], columns: list[str]) -> pd.DataFrame:
     frame = pd.DataFrame(rows, columns=columns)
     index = pd.to_datetime(frame["begin"]).dt.tz_localize(MSK)
     frame = frame.drop(columns=["begin"])
@@ -141,6 +145,48 @@ def fetch_1m(
     frame.index = frame.index.tz_convert("UTC")
     frame.index.name = "timestamp"
     return frame
+
+
+def fetch_native(
+    ticker: str,
+    interval: int,
+    start: str,
+    end: str,
+    *,
+    engine: str = "stock",
+    market: str = "shares",
+    board: str = "tqbr",
+) -> pd.DataFrame:
+    """A native ISS interval (60 = 1h, 24 = 1d), paginated by ``start``."""
+    url = (
+        f"{BASE}/engines/{engine}/markets/{market}/boards/{board}"
+        f"/securities/{ticker.upper()}/candles.json"
+    )
+    session = session_for_moex()
+    rows: list[list] = []
+    columns: list[str] = []
+    offset = 0
+    while True:
+        payload = _get(
+            session,
+            url,
+            {"from": start, "till": end, "interval": interval, "start": offset},
+        )
+        block = payload.get("candles") or {}
+        page_columns = [str(c).lower() for c in block.get("columns") or []]
+        data = block.get("data") or []
+        if not data:
+            break
+        if not columns:
+            columns = page_columns
+        rows.extend(data)
+        offset += len(data)
+        time.sleep(0.05)
+    if not rows:
+        raise RuntimeError(
+            f"ISS returned no candles for {ticker} interval={interval} {start}..{end}"
+        )
+    return _normalise(rows, columns)
 
 
 def resample(frame: pd.DataFrame, timeframe: str) -> pd.DataFrame:
@@ -195,15 +241,21 @@ def fetch_to_cache(
     market: str = "shares",
     board: str = "tqbr",
 ) -> Path:
-    if timeframe not in {"5m", "15m", "30m"}:
-        raise ValueError("this compendium fetches 5m/15m/30m built from 1m")
-    frames = [
-        fetch_1m(ticker, chunk_start, chunk_end, engine=engine, market=market, board=board)
-        for chunk_start, chunk_end in _month_chunks(start, end)
-    ]
-    minute = pd.concat(frames)
-    minute = minute[~minute.index.duplicated(keep="last")].sort_index()
-    bars = resample(minute, timeframe)
+    if timeframe in {"1h", "1d"}:
+        interval = {"1h": 60, "1d": 24}[timeframe]
+        bars = fetch_native(
+            ticker, interval, start, end, engine=engine, market=market, board=board
+        )
+    elif timeframe in {"5m", "15m", "30m"}:
+        frames = [
+            fetch_1m(ticker, chunk_start, chunk_end, engine=engine, market=market, board=board)
+            for chunk_start, chunk_end in _month_chunks(start, end)
+        ]
+        minute = pd.concat(frames)
+        minute = minute[~minute.index.duplicated(keep="last")].sort_index()
+        bars = resample(minute, timeframe)
+    else:
+        raise ValueError("supported timeframes: 5m, 15m, 30m, 1h, 1d")
     path = cache_path(ticker, timeframe)
     path.parent.mkdir(parents=True, exist_ok=True)
     bars.to_parquet(path)
